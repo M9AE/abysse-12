@@ -1,0 +1,6 @@
+{
+  "appId": "fr.abysse.douze",
+  "appName": "Abysse 12",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#0f4d55" }
+}
