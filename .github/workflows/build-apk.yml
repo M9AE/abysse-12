@@ -1,0 +1,60 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dépendances JS
+        run: npm ci
+
+      # Règles, déduction exacte, bots : l'APK n'est publié que si tout passe
+      - name: Tests
+        run: npm test
+
+      - name: Build web
+        run: |
+          npm run build
+          npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compilation de l'APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../abysse-12.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abysse-12-apk
+          path: abysse-12.apk
+
+      # Publie l'APK dans une Release à chaque commit : téléchargeable directement depuis le téléphone
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Abysse 12 — build ${{ github.run_number }}
+          files: abysse-12.apk
